@@ -1,4 +1,4 @@
 {
-  "version": "1.2.10",
-  "changelog": "feat: scrape review tanpa menggerakkan layar Shopee"
+  "version": "1.2.11",
+  "changelog": "fix: muat interceptor di world MAIN dan hentikan false HTTP 403 dari direct fetch"
 }
