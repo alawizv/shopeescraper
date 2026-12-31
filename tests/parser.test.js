@@ -87,3 +87,29 @@ test('buildOutput meneruskan distribusi bintang ke review_insights', () => {
   const output = ShopeeParser.buildOutput({ name: 'X', price_min: 1000, price_max: 1000 }, parsed, 'https://shopee.co.id/x-i.1.2', null, null, [1]);
   assert.equal(output.review_insights.sentiment.positive_rate, 75);
 });
+
+test('ulasan 5★ pujian tidak salah masuk kategori keluhan', () => {
+  const reviews = [
+    review({ stars: 5, comment: 'Size L buat BB 56 TB 152 pas ya ngga terlalu ngetat dan bahan adem nyaman dipakai olahraga' })
+  ];
+  const parsed = parse(reviews, [1, 2, 3, 4, 5]);
+  const insights = ShopeeParser.extractReviewInsights(parsed.reviews, parsed.starCounts);
+  assert.equal(insights.pain_points.length, 0, 'pujian bintang 5 tanpa keluhan tidak boleh dihitung keluhan');
+});
+
+test('ulasan keluhan singkat (4+ kata) ikut masuk dan menyimpan hingga 5 kutipan per kategori', () => {
+  const reviews = [
+    review({ stars: 2, comment: 'bahan tipis banget kurang nyaman' }),
+    review({ stars: 1, comment: 'bahan panas gatal dipakai harian' }),
+    review({ stars: 2, comment: 'bahan kasar dan mudah luntur' }),
+    review({ stars: 1, comment: 'bahan tipis menerawang bikin kecewa' }),
+    review({ stars: 3, comment: 'kualitas kurang bagus agak kasar' }),
+    review({ stars: 1, comment: 'bahan jelek murahan banget ini' })
+  ];
+  const parsed = parse(reviews, [1, 2, 3]);
+  const insights = ShopeeParser.extractReviewInsights(parsed.reviews, parsed.starCounts);
+  const kualitas = insights.pain_points.find((p) => p.id === 'kualitas');
+  assert.ok(kualitas, 'kategori kualitas harus terdeteksi');
+  assert.equal(kualitas.count, 6);
+  assert.equal(kualitas.samples.length, 5, 'menyimpan sampai 5 kutipan utuh per kategori');
+});

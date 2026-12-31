@@ -300,33 +300,60 @@ function createPanel() {
   const host = document.createElement('div');
   host.id = 'shopee-scraper-panel-host';
   host.style.position = 'fixed';
-  host.style.top = '90px';
-  host.style.right = '16px';
+  host.style.top = '10px';
+  host.style.right = '12px';
+  host.style.bottom = '62px';
   host.style.zIndex = '2147483647';
-  host.style.fontFamily = 'system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif';
+  host.style.display = 'flex';
+  host.style.alignItems = 'stretch';
+  host.style.fontFamily = "'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif";
 
   const shadow = host.attachShadow({ mode: 'open' });
 
   shadow.innerHTML = `
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap">
     <style>
+      /* Tema: Bold & Vibrant Bento (Editorial & Bold) */
+      :host {
+        --bg: #F4F4F5;
+        --surface: #FFFFFF;
+        --surface-2: #E4E4E7;
+        --border: #E4E4E7;
+        --text: #18181B;
+        --muted: #52525B;
+        --accent: #FF4D00;
+        --accent-text: #FFFFFF;
+        --accent-soft: rgba(255,77,0,0.12);
+        --radius: 18px;
+        --font-heading: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+        --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+      }
+
       * { box-sizing: border-box; }
 
       .panel {
-        width: 360px;
-        max-height: 75vh;
-        background: #fff;
-        border: 1px solid #eee;
-        box-shadow: 0 10px 30px rgba(0,0,0,.18);
-        border-radius: 12px;
+        width: 440px;
+        height: 100%;
+        max-height: 100%;
+        background: var(--bg);
+        border: 1.5px solid var(--border);
+        box-shadow: 0 20px 50px rgba(24,24,27,.18);
+        border-radius: var(--radius);
         overflow: hidden;
         display: flex;
         flex-direction: column;
+        font-family: var(--font-body);
+        color: var(--text);
+        transition: width .2s ease;
+      }
+      .panel.wide {
+        width: 620px;
       }
 
       .header {
-        padding: 10px 12px;
-        background: linear-gradient(135deg, #ee4d2d, #ff6633);
-        color: #fff;
+        padding: 13px 16px;
+        background: var(--text);
+        color: var(--accent-text);
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -337,95 +364,119 @@ function createPanel() {
       }
 
       .title {
-        font-weight: 800;
-        font-size: 13px;
-        letter-spacing: .2px;
+        font-family: var(--font-heading);
+        font-weight: 700;
+        font-size: 15px;
+        letter-spacing: -0.02em;
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 7px;
+        flex-wrap: wrap;
+      }
+
+      .header-btns {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
       }
 
       .badge {
-        font-size: 10px;
-        padding: 2px 8px;
+        font-family: var(--font-body);
+        font-size: 11px;
+        padding: 3px 9px;
         border-radius: 999px;
-        background: rgba(255,255,255,.22);
-        border: 1px solid rgba(255,255,255,.25);
+        background: rgba(255,255,255,.14);
+        border: 1px solid rgba(255,255,255,.18);
         white-space: nowrap;
-        font-weight: 700;
+        font-weight: 600;
+        color: #fff;
       }
 
-      .badge.api  { background: rgba(76,175,80,.3); }
-      .badge.dom  { background: rgba(255,193,7,.3); }
-      .badge.version { font-size: 9.5px; background: rgba(0,0,0,.22); border: 1px solid rgba(255,255,255,.25); color: #fff; }
-      .badge.loading { background: rgba(255,255,255,.15); animation: blink 1s infinite; }
-      .badge.error   { background: rgba(244,67,54,.4); }
+      .badge.api  { background: #16A34A; border-color: #16A34A; color: #fff; }
+      .badge.dom  { background: #D97706; border-color: #D97706; color: #fff; }
+      .badge.version { font-size: 11px; background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 700; }
+      .badge.loading { background: var(--accent); border-color: var(--accent); animation: blink 1s infinite; }
+      .badge.error   { background: #DC2626; border-color: #DC2626; color: #fff; }
 
-      @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.4} }
+      @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.45} }
 
       .btn-icon {
-        background: rgba(255,255,255,.18);
-        border: 1px solid rgba(255,255,255,.28);
+        background: rgba(255,255,255,.12);
+        border: 1px solid rgba(255,255,255,.2);
         color: #fff;
-        font-size: 11px;
-        font-weight: 700;
-        padding: 4px 8px;
-        border-radius: 6px;
+        font-family: var(--font-body);
+        font-size: 12px;
+        font-weight: 600;
+        padding: 5px 10px;
+        border-radius: 10px;
         cursor: pointer;
         transition: background .15s;
       }
-      .btn-icon:hover { background: rgba(255,255,255,.35); }
+      .btn-icon:hover { background: rgba(255,255,255,.24); }
 
       .body {
-        padding: 10px 12px;
+        padding: 14px;
         overflow-y: auto;
         flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .body::-webkit-scrollbar { width: 6px; }
+      .body::-webkit-scrollbar-thumb { background: #D4D4D8; border-radius: 999px; }
+
+      .bento-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 14px;
       }
 
-      .row { margin-bottom: 10px; }
-      .label { font-size: 10px; color: #888; font-weight: 800; letter-spacing: .3px; text-transform: uppercase; }
-      .value { font-size: 12px; color: #222; margin-top: 3px; line-height: 1.35; }
+      .row { margin-bottom: 0; }
+      .label { font-family: var(--font-heading); font-size: 11px; color: var(--muted); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+      .value { font-family: var(--font-heading); font-size: 14.5px; font-weight: 700; color: var(--text); margin-top: 4px; line-height: 1.4; }
 
       .grid {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 8px;
-        margin-top: 8px;
-        margin-bottom: 10px;
+        gap: 10px;
       }
 
       .card {
-        background: #fafafa;
-        border: 1px solid #eee;
-        border-radius: 10px;
-        padding: 8px;
-        text-align: center;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 12px 14px;
+        text-align: left;
       }
-      .card .k { font-size: 10px; color: #999; font-weight: 800; text-transform: uppercase; }
-      .card .v { font-size: 14px; font-weight: 900; color: #ee4d2d; margin-top: 4px; }
+      .card .k { font-family: var(--font-heading); font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+      .card .v { font-family: var(--font-heading); font-size: 18px; font-weight: 700; color: var(--text); margin-top: 4px; letter-spacing: -0.02em; }
+      .card .v.accent, .monthly-sales-card .v { color: var(--accent); }
 
       .monthly-sales-card {
-        background: #fff8f0;
-        border: 1px solid #ffccb3;
+        background: var(--surface);
+        border: 1.5px solid var(--border);
         grid-column: span 2;
       }
       .data-source-badge {
         display: inline-block;
-        font-size: 9px;
-        padding: 2px 6px;
-        background: #ee4d2d;
-        color: white;
-        border-radius: 4px;
-        margin-top: 4px;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 3px 9px;
+        background: var(--accent-soft);
+        color: var(--accent);
+        border-radius: 999px;
+        margin-top: 6px;
       }
       .data-source-note {
-        font-size: 9.5px;
-        color: #777;
-        background: #fdfdfd;
-        border: 1px dashed #ccc;
-        padding: 6px;
-        border-radius: 5px;
-        margin-top: 6px;
+        font-size: 12px;
+        color: var(--muted);
+        background: var(--surface);
+        border: 1px dashed var(--border);
+        padding: 10px 12px;
+        border-radius: 14px;
+        line-height: 1.45;
       }
       .data-source-note ul {
         margin: 4px 0 0 0;
@@ -434,86 +485,262 @@ function createPanel() {
 
       .actions {
         display: flex;
-        gap: 6px;
+        gap: 8px;
         flex-wrap: wrap;
-        margin-bottom: 12px;
       }
 
       .btn {
-        border: 1px solid #e6e6e6;
-        background: #fff;
-        padding: 6px 10px;
-        border-radius: 8px;
+        font-family: var(--font-body);
+        border: 1.5px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        padding: 8px 13px;
+        border-radius: 12px;
         cursor: pointer;
         font-weight: 700;
-        font-size: 12px;
+        font-size: 12.5px;
         transition: all .15s;
       }
-      .btn:hover { border-color: #ee4d2d; color: #ee4d2d; }
-      .btn.primary { background: #ee4d2d; border-color: #ee4d2d; color: #fff; }
-      .btn.primary:hover { background: #d73d1e; }
+      .btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+      .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+      .btn.primary:hover { background: #E04300; border-color: #E04300; color: var(--accent-text); }
       .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+
+      /* Filter Bintang inline di Panel */
+      .star-filter-bar {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 12px 14px;
+      }
+      .star-filter-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 9px;
+      }
+      .star-presets {
+        display: flex;
+        gap: 5px;
+        flex-wrap: wrap;
+      }
+      .star-preset-btn {
+        font-family: var(--font-body);
+        font-size: 11.5px;
+        font-weight: 700;
+        padding: 4px 9px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--text);
+        cursor: pointer;
+        transition: all .15s;
+      }
+      .star-preset-btn:hover, .star-preset-btn.active {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--accent-text);
+      }
+      .star-pills {
+        display: flex;
+        gap: 6px;
+      }
+      .star-pill {
+        flex: 1;
+        text-align: center;
+        padding: 6px 0;
+        border-radius: 10px;
+        border: 1.5px solid var(--border);
+        background: var(--bg);
+        color: var(--muted);
+        font-family: var(--font-heading);
+        font-size: 12.5px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all .15s;
+      }
+      .star-pill.on {
+        background: var(--accent-soft);
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+
+      /* Insight Keluhan Pembeli (Bento Flagship) */
+      .insight-card {
+        background: var(--surface);
+        border: 1.5px solid var(--border);
+        border-radius: var(--radius);
+        padding: 16px;
+      }
+      .insight-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .insight-title {
+        font-family: var(--font-heading);
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--text);
+        letter-spacing: -0.02em;
+      }
+      .star-dist-row {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+      .star-dist-chip {
+        background: var(--bg);
+        border-radius: 10px;
+        padding: 6px 4px;
+        text-align: center;
+        font-size: 11px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .star-dist-chip b {
+        display: block;
+        font-family: var(--font-heading);
+        font-size: 14px;
+        color: var(--text);
+        margin-top: 1px;
+      }
+      .star-dist-chip.neg b { color: var(--accent); }
+      .pain-item {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 12px 13px;
+        margin-bottom: 10px;
+      }
+      .pain-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 6px;
+      }
+      .pain-label {
+        font-family: var(--font-heading);
+        font-weight: 700;
+        font-size: 13.5px;
+        color: var(--text);
+      }
+      .pain-badge {
+        background: var(--accent);
+        color: var(--accent-text);
+        font-family: var(--font-heading);
+        font-weight: 700;
+        font-size: 11.5px;
+        padding: 3px 9px;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+      .pain-bar-track {
+        height: 6px;
+        background: var(--surface-2);
+        border-radius: 999px;
+        overflow: hidden;
+        margin-bottom: 10px;
+      }
+      .pain-bar-fill {
+        height: 100%;
+        background: var(--accent);
+        border-radius: 999px;
+      }
+      .pain-quote {
+        background: var(--surface);
+        border-left: 3px solid var(--accent);
+        border-radius: 8px;
+        padding: 8px 10px;
+        margin-top: 6px;
+        font-size: 12.5px;
+        line-height: 1.48;
+        color: var(--text);
+      }
+      .pain-quote-meta {
+        font-size: 11px;
+        color: var(--muted);
+        margin-bottom: 3px;
+        font-weight: 600;
+      }
+      .word-chip {
+        background: var(--accent-soft);
+        color: var(--accent);
+        border: 1px solid rgba(255,77,0,0.22);
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+      }
 
       /* Confidence badge untuk estimasi omset */
       .confidence-badge {
         display: inline-block;
-        font-size: 9px;
+        font-size: 10.5px;
         font-weight: 700;
-        padding: 2px 7px;
+        padding: 3px 9px;
         border-radius: 999px;
-        margin-top: 4px;
-        letter-spacing: .3px;
+        margin-top: 6px;
+        letter-spacing: .02em;
         text-transform: uppercase;
       }
-      .confidence-badge.high   { background: #e8f5e9; color: #2e7d32; border: 1px solid #a5d6a7; }
-      .confidence-badge.medium { background: #fff8e1; color: #f57f17; border: 1px solid #ffe082; }
-      .confidence-badge.low    { background: #fce4ec; color: #c62828; border: 1px solid #ef9a9a; }
-      .confidence-badge.none   { background: #f5f5f5; color: #9e9e9e; border: 1px solid #e0e0e0; }
+      .confidence-badge.high   { background: #DCFCE7; color: #166534; }
+      .confidence-badge.medium { background: #FEF3C7; color: #92400E; }
+      .confidence-badge.low    { background: #FEE2E2; color: #991B1B; }
+      .confidence-badge.none   { background: var(--surface-2); color: var(--muted); }
 
       /* Tombol copy TSV */
-      .btn.tsv { border-color: #1565c0; color: #1565c0; font-size: 11px; }
-      .btn.tsv:hover { background: #e3f2fd; border-color: #0d47a1; color: #0d47a1; }
+      .btn.tsv { border-color: var(--text); color: var(--text); }
+      .btn.tsv:hover { background: var(--text); border-color: var(--text); color: #fff; }
 
       /* Tab Navigasi */
       .nav-tabs {
         display: flex;
-        background: #f8f8f8;
-        border-bottom: 1px solid #eee;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
         flex-shrink: 0;
+        padding: 6px 10px 0;
+        gap: 6px;
       }
       .nav-tab {
         flex: 1;
-        padding: 8px 10px;
-        font-size: 11.5px;
+        padding: 9px 10px;
+        font-family: var(--font-heading);
+        font-size: 13px;
         font-weight: 700;
         border: none;
         background: transparent;
-        color: #777;
+        color: var(--muted);
         cursor: pointer;
         transition: all .15s;
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 5px;
-        border-bottom: 2px solid transparent;
+        gap: 6px;
+        border-bottom: 2.5px solid transparent;
       }
-      .nav-tab:hover { color: #ee4d2d; background: #fff; }
+      .nav-tab:hover { color: var(--text); }
       .nav-tab.active {
-        color: #ee4d2d;
-        background: #fff;
-        border-bottom-color: #ee4d2d;
+        color: var(--accent);
+        border-bottom-color: var(--accent);
       }
       .tab-badge {
-        font-size: 9px;
-        background: #eee;
-        color: #555;
-        padding: 1px 6px;
+        font-size: 11px;
+        background: var(--surface-2);
+        color: var(--text);
+        padding: 1px 7px;
         border-radius: 999px;
-        font-weight: 800;
+        font-weight: 700;
       }
       .nav-tab.active .tab-badge {
-        background: #ee4d2d;
-        color: #fff;
+        background: var(--accent);
+        color: var(--accent-text);
       }
 
       /* History List & Cards */
@@ -684,49 +911,54 @@ function createPanel() {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        margin-top: 12px;
-        margin-bottom: 4px;
-        font-weight: 900;
-        color: #222;
-        font-size: 12px;
-        border-top: 1px solid #f0f0f0;
-        padding-top: 10px;
+        margin-top: 6px;
+        margin-bottom: 6px;
+        font-family: var(--font-heading);
+        font-weight: 700;
+        color: var(--text);
+        font-size: 14px;
+        letter-spacing: -0.01em;
       }
 
       table {
         width: 100%;
         border-collapse: collapse;
         margin-top: 6px;
-        font-size: 11px;
+        font-size: 12.5px;
+        background: var(--surface);
+        border-radius: 12px;
+        overflow: hidden;
       }
       th, td {
-        border-bottom: 1px solid #f0f0f0;
-        padding: 5px 6px;
+        border-bottom: 1px solid var(--border);
+        padding: 8px 9px;
         text-align: left;
         vertical-align: top;
       }
-      th { font-size: 10px; color: #777; text-transform: uppercase; letter-spacing: .3px; background: #fafafa; }
-      tr:hover td { background: #fff8f0; }
+      th { font-family: var(--font-heading); font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; background: var(--bg); }
+      tr:hover td { background: var(--accent-soft); }
 
-      .muted { color: #aaa; font-size: 11px; margin-top: 8px; font-style: italic; }
+      .muted { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
 
-      /* Mini button (saat panel ditutup) */
+      /* Mini button (saat panel ditutup — nempel rapi di atas Chat) */
       .mini {
         display: none;
+        align-self: flex-end;
       }
       .mini button {
-        background: linear-gradient(135deg, #ee4d2d, #ff6633);
-        color: #fff;
+        background: var(--accent);
+        color: var(--accent-text);
+        font-family: var(--font-heading);
         border: 0;
-        padding: 10px 16px;
+        padding: 11px 18px;
         border-radius: 999px;
-        font-weight: 800;
-        font-size: 12px;
+        font-weight: 700;
+        font-size: 13px;
         cursor: pointer;
-        box-shadow: 0 6px 20px rgba(238,77,45,.4);
+        box-shadow: 0 10px 26px rgba(255,77,0,.38);
         transition: all .15s;
       }
-      .mini button:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(238,77,45,.45); }
+      .mini button:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(255,77,0,.45); }
     </style>
 
     <!-- Panel Utama -->
@@ -739,6 +971,7 @@ function createPanel() {
           <span class="badge" id="statusBadge">idle</span>
         </div>
         <div class="header-btns">
+          <button class="btn-icon" id="btnToggleWide" title="Perlebar / perkecil panel">⤢</button>
           <button class="btn-icon" id="btnClose">Tutup ✕</button>
         </div>
       </div>
@@ -773,156 +1006,176 @@ function createPanel() {
         <!-- Aksi -->
         <div class="actions">
           <button class="btn primary" id="btnScrape">🔄 Scrape</button>
-          <button class="btn" id="btnStop" style="display:none; background:#ff4d4f;">🛑 Stop</button>
-          <button class="btn" id="btnFetchExtra" style="border-color:#1890ff; color:#1890ff;">⚡ Info Terjual & Toko</button>
+          <button class="btn" id="btnStop" style="display:none; background:#DC2626; border-color:#DC2626; color:#fff;">🛑 Stop</button>
+          <button class="btn" id="btnFetchExtra">⚡ Info Terjual & Toko</button>
+          <button class="btn tsv" id="btnTSV" title="Salin data dalam format Tab-Separated (TSV) — langsung Ctrl+V ke Google Sheets atau Excel">📋 Salin Sheets</button>
           <button class="btn" id="btnJSON">📄 JSON</button>
           <button class="btn" id="btnCSV">📊 CSV</button>
-          <button class="btn tsv" id="btnTSV" title="Salin data dalam format Tab-Separated (TSV) — langsung Ctrl+V ke Google Sheets atau Excel">📋 Salin ke Sheets</button>
+        </div>
+
+        <!-- Filter Bintang langsung di Panel -->
+        <div class="star-filter-bar" id="panelStarFilterWrap">
+          <div class="star-filter-top">
+            <span class="label">⭐ Filter Bintang Review</span>
+            <div class="star-presets">
+              <button type="button" class="star-preset-btn" id="panelFilterAll">Semua</button>
+              <button type="button" class="star-preset-btn" id="panelFilterNeg">Negatif (1-3★)</button>
+              <button type="button" class="star-preset-btn" id="panelFilter1">1★ Saja</button>
+            </div>
+          </div>
+          <div class="star-pills" id="panelStarPills">
+            <button type="button" class="star-pill on" data-star="5">5★</button>
+            <button type="button" class="star-pill on" data-star="4">4★</button>
+            <button type="button" class="star-pill on" data-star="3">3★</button>
+            <button type="button" class="star-pill on" data-star="2">2★</button>
+            <button type="button" class="star-pill on" data-star="1">1★</button>
+          </div>
         </div>
 
         <!-- Nama Produk -->
-        <div class="row">
+        <div class="bento-card row">
           <div class="label">Nama Produk</div>
           <div class="value" id="name">—</div>
         </div>
 
         <!-- Grid stats -->
         <div class="grid">
-          <div class="card"><div class="k">Harga</div><div class="v" id="price">—</div></div>
+          <div class="card"><div class="k">Harga</div><div class="v accent" id="price">—</div></div>
           <div class="card"><div class="k">Rating ⭐</div><div class="v" id="rating">—</div></div>
           <div class="card"><div class="k">Terjual</div><div class="v" id="sold">—</div></div>
           <div class="card"><div class="k">Ulasan</div><div class="v" id="rcount">—</div></div>
         </div>
 
         <!-- Sampel Review -->
-        <div class="section-title"><span>📋 Sampel Review</span><span class="badge" id="filterBadge" style="display:none; background:#ff6b35;"></span></div>
-        <div id="reviewSampleWrap" class="muted">Belum ada ulasan yang ter-scrape</div>
-        <div id="reviewSampleTableWrap" style="display:none; margin-top:6px;">
-          <table>
-            <tbody>
-              <tr><td>Review Terscrape (Unik)</td><td id="sampleScraped" style="text-align:right;font-weight:700;">0</td></tr>
-              <tr><td>Review dengan Teks</td><td id="sampleWithText" style="text-align:right;font-weight:700;">0</td></tr>
-              <tr><td>Total Ulasan (Shopee)</td><td id="sampleTotal" style="text-align:right;font-weight:700;">0</td></tr>
-              <tr><td>Cakupan Sampel</td><td id="sampleCoverage" style="text-align:right;font-weight:700;">0%</td></tr>
-              <tr><td>Varian Unik Ditemukan</td><td id="sampleVariants" style="text-align:right;font-weight:700;">0</td></tr>
-            </tbody>
-          </table>
-          <div id="sampleNote" style="font-size:9.5px; color:#888; font-style:italic; margin-top:4px; padding:4px; border-radius:4px; background:#f0f0f0; text-align:center;"></div>
+        <div class="bento-card">
+          <div class="section-title" style="margin-top:0;"><span>📋 Sampel Review</span><span class="badge" id="filterBadge" style="display:none; background:var(--accent);"></span></div>
+          <div id="reviewSampleWrap" class="muted">Belum ada ulasan yang ter-scrape</div>
+          <div id="reviewSampleTableWrap" style="display:none; margin-top:6px;">
+            <table>
+              <tbody>
+                <tr><td>Review Terscrape (Unik)</td><td id="sampleScraped" style="text-align:right;font-weight:700;">0</td></tr>
+                <tr><td>Review dengan Teks (≥4 kata)</td><td id="sampleWithText" style="text-align:right;font-weight:700;">0</td></tr>
+                <tr><td>Total Ulasan (Shopee)</td><td id="sampleTotal" style="text-align:right;font-weight:700;">0</td></tr>
+                <tr><td>Cakupan Sampel</td><td id="sampleCoverage" style="text-align:right;font-weight:700;">0%</td></tr>
+                <tr><td>Varian Unik Ditemukan</td><td id="sampleVariants" style="text-align:right;font-weight:700;">0</td></tr>
+              </tbody>
+            </table>
+            <div id="sampleNote" style="font-size:11.5px; color:var(--muted); margin-top:8px; padding:6px 8px; border-radius:10px; background:var(--bg); text-align:center;"></div>
+          </div>
+        </div>
+
+        <!-- Review Insights (Analisis Keluhan Pembeli — Flagship Bento Card) -->
+        <div class="insight-card">
+          <div class="insight-head">
+            <span class="insight-title">💡 Insight Keluhan Pembeli</span>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span class="badge" id="insightBadge" style="display:none; background:var(--accent);">0 Keluhan</span>
+              <button type="button" class="btn" id="btnCopyInsights" style="display:none; padding:4px 9px; font-size:11.5px;">📋 Salin</button>
+            </div>
+          </div>
+          <div id="insightWrap" class="muted">Klik <b>Scrape</b> untuk mengambil & menganalisis keluhan pembeli.</div>
+          <div id="insightContentWrap" style="display:none;">
+            <!-- Distribusi Bintang -->
+            <div id="starDistRow" class="star-dist-row" style="display:none;"></div>
+
+            <!-- Sentimen bar -->
+            <div style="background:var(--bg); border-radius:12px; padding:10px 12px; margin-bottom:12px; border:1px solid var(--border);">
+              <div style="display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:6px; font-weight:600;">
+                <span>Sentimen Ulasan</span>
+                <span id="sentimentRate" style="font-weight:700; color:#16A34A;">0% Positif</span>
+              </div>
+              <div style="height:8px; background:var(--accent); border-radius:999px; overflow:hidden;">
+                <div id="sentimentBar" style="height:100%; width:100%; background:#16A34A;"></div>
+              </div>
+            </div>
+
+            <!-- Top Pain Points list (dengan banyak kutipan utuh) -->
+            <div id="painPointsList"></div>
+
+            <!-- Cloud kata kunci keluhan -->
+            <div class="label" style="margin:10px 0 6px;">Top Kata Kunci Keluhan</div>
+            <div id="complaintWordsCloud" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+          </div>
         </div>
 
         <!-- Varian -->
-        <div class="section-title">
-          <span>🎨 Varian</span>
-          <span class="badge" id="variantCount">0</span>
-        </div>
-        <div id="variantWrap" class="muted">Tidak ada data varian</div>
-        <!-- V1 Style Tier Summaries (Persentase Per Opsi) -->
-        <div id="tierSummariesWrap" style="margin-bottom: 15px; display: none;"></div>
-        <div id="variantTableWrap" style="display:none;">
-          <table>
-            <thead>
-              <tr><th>Tier 1</th><th>Tier 2</th><th>% Terjual</th><th>Harga</th></tr>
-            </thead>
-            <tbody id="variantTbody"></tbody>
-          </table>
+        <div class="bento-card">
+          <div class="section-title" style="margin-top:0;">
+            <span>🎨 Varian</span>
+            <span class="badge" id="variantCount" style="background:var(--text);">0</span>
+          </div>
+          <div id="variantWrap" class="muted">Tidak ada data varian</div>
+          <div id="tierSummariesWrap" style="margin-bottom: 10px; display: none;"></div>
+          <div id="variantTableWrap" style="display:none;">
+            <table>
+              <thead>
+                <tr><th>Tier 1</th><th>Tier 2</th><th>% Terjual</th><th>Harga</th></tr>
+              </thead>
+              <tbody id="variantTbody"></tbody>
+            </table>
+          </div>
         </div>
 
         <!-- Terjual/Bulan -->
-        <div class="section-title"><span>📈 Terjual / Bulan</span></div>
-        <div class="grid" style="margin-bottom: 4px;">
-          <div class="card monthly-sales-card">
-            <div class="k">Penjualan Bulanan</div>
-            <div class="v" id="monthlySoldValue">—</div>
-            <div id="monthlySoldSource" class="data-source-badge">Belum tersedia</div>
+        <div class="bento-card">
+          <div class="section-title" style="margin-top:0;"><span>📈 Terjual / Bulan</span></div>
+          <div class="grid" style="margin-bottom: 8px;">
+            <div class="card monthly-sales-card" style="background:var(--bg); border:none;">
+              <div class="k">Penjualan Bulanan</div>
+              <div class="v" id="monthlySoldValue">—</div>
+              <div id="monthlySoldSource" class="data-source-badge">Belum tersedia</div>
+            </div>
           </div>
-        </div>
-        <div class="data-source-note" id="monthlySoldNote">
-          <strong>ℹ️ Sumber Data:</strong>
-          <ul>
-            <li><b>Prioritas 1:</b> PDP API </li>
-            <li><b>Prioritas 2:</b> Search API </li>
-            <li><b>Prioritas 3:</b> DOM Scraping </li>
-          </ul>
+          <div class="data-source-note" id="monthlySoldNote">
+            <strong>Sumber Data:</strong> PDP API → Search API → DOM Scraping
+          </div>
         </div>
 
         <!-- Estimasi Omset -->
-        <div class="section-title"><span>💰 Estimasi Omset</span></div>
-        <div class="grid">
-          <div class="card monthly-sales-card">
-            <div class="k">Omset / Bulan (Quick) 💨</div>
-            <div class="v" id="omsetQuick">—</div>
-            <div style="font-size:9px; color:#888; margin-top:2px;" id="omsetQuickNote"></div>
-            <span class="confidence-badge none" id="omsetQuickConfidence">belum ada data</span>
+        <div class="bento-card">
+          <div class="section-title" style="margin-top:0;"><span>💰 Estimasi Omset</span></div>
+          <div class="grid">
+            <div class="card monthly-sales-card" style="background:var(--bg); border:none;">
+              <div class="k">Omset / Bulan (Quick)</div>
+              <div class="v" id="omsetQuick">—</div>
+              <div style="font-size:11.5px; color:var(--muted); margin-top:3px;" id="omsetQuickNote"></div>
+              <span class="confidence-badge none" id="omsetQuickConfidence">belum ada data</span>
+            </div>
+            <div class="card monthly-sales-card" style="background:var(--bg); border:none;">
+              <div class="k">Omset 30 Hari (Detail)</div>
+              <div class="v" id="omsetDetail">—</div>
+              <div style="font-size:11.5px; color:var(--muted); margin-top:3px;" id="omsetDetailNote"></div>
+              <span class="confidence-badge none" id="omsetDetailConfidence">belum ada data</span>
+            </div>
           </div>
-        </div>
-        <div class="grid" style="margin-top:0;">
-          <div class="card monthly-sales-card">
-            <div class="k">Omset 30 Hari (Detail) 📊</div>
-            <div class="v" id="omsetDetail">—</div>
-            <div style="font-size:9px; color:#888; margin-top:2px;" id="omsetDetailNote"></div>
-            <span class="confidence-badge none" id="omsetDetailConfidence">belum ada data</span>
-          </div>
-        </div>
-        <div class="data-source-note" style="margin-bottom:10px;">
-          <strong>ℹ️ Tingkat Keyakinan:</strong>
-          <ul>
-            <li><b style="color:#2e7d32">● Tinggi:</b> Terjual/Bulan dari API resmi Shopee</li>
-            <li><b style="color:#f57f17">● Sedang:</b> Terjual/Bulan dari Search API (cache)</li>
-            <li><b style="color:#c62828">● Rendah:</b> Estimasi dari rasio review × koreksi</li>
-          </ul>
         </div>
 
         <!-- Info Toko -->
-        <div class="section-title"><span>🏪 Info Toko</span></div>
-        <div id="shopInfoWrap" class="muted">Data toko belum tersedia</div>
-        <div id="shopTableWrap" style="display:none;">
-          <table>
-            <tbody id="shopInfoTbody"></tbody>
-          </table>
-          <div class="data-source-note" style="margin-top:6px;">
-            <strong>ℹ️ Sumber Data:</strong> Shop API Shopee
+        <div class="bento-card">
+          <div class="section-title" style="margin-top:0;"><span>🏪 Info Toko</span></div>
+          <div id="shopInfoWrap" class="muted">Data toko belum tersedia</div>
+          <div id="shopTableWrap" style="display:none;">
+            <table>
+              <tbody id="shopInfoTbody"></tbody>
+            </table>
           </div>
-        </div>
-
-        <!-- Review Insights (Analisis Keluhan Pembeli) -->
-        <div class="section-title">
-          <span>💡 Insight Keluhan Pembeli</span>
-          <span class="badge" id="insightBadge" style="display:none; background:#722ed1;">0 Keluhan</span>
-        </div>
-        <div id="insightWrap" class="muted">Belum ada data ulasan untuk dianalisis</div>
-        <div id="insightContentWrap" style="display:none; margin-bottom:12px;">
-          <!-- Sentimen bar -->
-          <div style="background:#f5f5f5; border-radius:6px; padding:6px 8px; margin-bottom:8px; border:1px solid #e8e8e8;">
-            <div style="display:flex; justify-content:space-between; font-size:10px; margin-bottom:4px;">
-              <span>Sentimen Ulasan:</span>
-              <span id="sentimentRate" style="font-weight:700; color:#2e7d32;">0% Positif</span>
-            </div>
-            <div style="height:6px; background:#ff4d4f; border-radius:3px; overflow:hidden;">
-              <div id="sentimentBar" style="height:100%; width:100%; background:#52c41a;"></div>
-            </div>
-          </div>
-
-          <!-- Top Pain Points list -->
-          <div id="painPointsList" style="display:flex; flex-direction:column; gap:4px; margin-bottom:8px;"></div>
-
-          <!-- Cloud kata kunci keluhan -->
-          <div style="font-size:9.5px; color:#888; margin-bottom:4px; font-weight:700;">Top Kata Kunci Keluhan:</div>
-          <div id="complaintWordsCloud" style="display:flex; flex-wrap:wrap; gap:4px;"></div>
         </div>
 
         <!-- Review Terfilter -->
-        <div class="section-title">
-          <span id="reviewSectionTitle">📋 Review Terfilter</span>
-          <span class="badge" id="negRevCount">0</span>
-        </div>
-        <div id="negWrap" class="muted">Tidak ada review yang sesuai filter (≥10 Kata)</div>
-        <div id="negTableWrap" style="display:none; max-height:200px; overflow-y:auto; margin-bottom:10px;">
-          <table>
-            <thead>
-              <tr><th style="width:35px">⭐</th><th>User</th><th>Komentar</th></tr>
-            </thead>
-            <tbody id="negTbody"></tbody>
-          </table>
+        <div class="bento-card">
+          <div class="section-title" style="margin-top:0;">
+            <span id="reviewSectionTitle">📋 Review Terfilter</span>
+            <span class="badge" id="negRevCount" style="background:var(--text);">0</span>
+          </div>
+          <div id="negWrap" class="muted">Tidak ada review yang sesuai filter (≥4 Kata)</div>
+          <div id="negTableWrap" style="display:none; max-height:320px; overflow-y:auto;">
+            <table>
+              <thead>
+                <tr><th style="width:40px">⭐</th><th style="width:95px">User</th><th>Komentar</th></tr>
+              </thead>
+              <tbody id="negTbody"></tbody>
+            </table>
+          </div>
         </div>
       </div>
 
@@ -1262,10 +1515,17 @@ function render(shadow, output) {
 
   const insights = output.review_insights;
   if (!insights || insights.total_analyzed === 0 || (!insights.pain_points?.length && !insights.top_complaint_words?.length)) {
+    const btnCopyInsights = shadow.getElementById('btnCopyInsights');
+    const starDistRow = shadow.getElementById('starDistRow');
+
     if (insightWrap) insightWrap.style.display = 'block';
     if (insightContentWrap) insightContentWrap.style.display = 'none';
     if (insightBadge) insightBadge.style.display = 'none';
+    if (btnCopyInsights) btnCopyInsights.style.display = 'none';
   } else {
+    const btnCopyInsights = shadow.getElementById('btnCopyInsights');
+    const starDistRow = shadow.getElementById('starDistRow');
+
     if (insightWrap) insightWrap.style.display = 'none';
     if (insightContentWrap) insightContentWrap.style.display = 'block';
 
@@ -1273,6 +1533,21 @@ function render(shadow, output) {
     if (insightBadge) {
       insightBadge.textContent = `${totalPainPointsCount} Keluhan`;
       insightBadge.style.display = 'inline';
+    }
+    if (btnCopyInsights) {
+      btnCopyInsights.style.display = 'inline-block';
+      btnCopyInsights._latestInsights = insights;
+      btnCopyInsights._latestProductName = output.product?.name || 'Produk Shopee';
+    }
+
+    if (starDistRow && insights.star_counts) {
+      const sc = insights.star_counts;
+      starDistRow.style.display = 'grid';
+      starDistRow.innerHTML = [5, 4, 3, 2, 1].map(s => `
+        <div class="star-dist-chip ${s <= 3 ? 'neg' : ''}">
+          ${s}★<b>${Number(sc[s] || 0).toLocaleString('id-ID')}</b>
+        </div>
+      `).join('');
     }
 
     if (sentimentRate && sentimentBar) {
@@ -1283,26 +1558,41 @@ function render(shadow, output) {
 
     if (painPointsList) {
       let ppHtml = '';
-      (insights.pain_points || []).forEach(p => {
-        ppHtml += `
-          <div style="background:#fff; border:1px solid #ffd591; border-radius:5px; padding:5px 8px; font-size:10px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;">
-              <span style="font-weight:700; color:#d4380d;">${p.icon} ${escapeHTML(p.label)}</span>
-              <span style="background:#fff2e8; color:#d4380d; font-weight:800; font-size:9px; padding:1px 5px; border-radius:10px; border:1px solid #ffbb96;">${p.count}x (${p.percentage}%)</span>
+      const points = insights.pain_points || [];
+      if (points.length === 0) {
+        ppHtml = `<div class="muted" style="padding:8px 0;">Belum ada keluhan terdeteksi pada sampel saat ini. Pilih filter <b>Negatif (1-3★)</b> atau <b>Semua</b> lalu klik <b>Scrape</b> untuk menggali lebih banyak ulasan keluhan.</div>`;
+      } else {
+        points.forEach(p => {
+          const quotes = Array.isArray(p.samples) && p.samples.length > 0
+            ? p.samples
+            : (p.sample ? [{ text: p.sample, stars: '', variant: '' }] : []);
+          const quotesHtml = quotes.map(q => `
+            <div class="pain-quote">
+              ${(q.stars || q.variant) ? `<div class="pain-quote-meta">${q.stars ? `${escapeHTML(String(q.stars))}★` : ''}${q.variant ? ` • ${escapeHTML(q.variant)}` : ''}</div>` : ''}
+              "${escapeHTML(q.text)}"
             </div>
-            ${p.sample ? `<div style="font-size:9px; color:#666; font-style:italic;">"${escapeHTML(p.sample)}"</div>` : ''}
-          </div>
-        `;
-      });
+          `).join('');
+          ppHtml += `
+            <div class="pain-item">
+              <div class="pain-top">
+                <span class="pain-label">${p.icon} ${escapeHTML(p.label)}</span>
+                <span class="pain-badge">${p.count}× (${p.percentage}%)</span>
+              </div>
+              <div class="pain-bar-track"><div class="pain-bar-fill" style="width:${Math.max(6, p.percentage)}%;"></div></div>
+              ${quotesHtml}
+            </div>
+          `;
+        });
+      }
       painPointsList.innerHTML = ppHtml;
     }
 
     if (complaintWordsCloud) {
       let wordsHtml = '';
       (insights.top_complaint_words || []).forEach(w => {
-        wordsHtml += `<span style="background:#fff1f0; border:1px solid #ffa39e; color:#cf1322; padding:2px 6px; border-radius:10px; font-size:9.5px; font-weight:600;">#${escapeHTML(w.word)} (${w.count})</span>`;
+        wordsHtml += `<span class="word-chip">#${escapeHTML(w.word)} (${w.count})</span>`;
       });
-      complaintWordsCloud.innerHTML = wordsHtml || '<span style="color:#aaa; font-size:9.5px;">-</span>';
+      complaintWordsCloud.innerHTML = wordsHtml || '<span class="muted">Belum cukup kata kunci keluhan</span>';
     }
   }
 
@@ -1940,6 +2230,85 @@ async function mountPanel() {
     mini.style.display = 'none';
   }
 
+  // ── Toggle Lebar Panel (440px <-> 620px) ──
+  const btnToggleWide = shadow.getElementById('btnToggleWide');
+  if (btnToggleWide) {
+    btnToggleWide.addEventListener('click', () => {
+      panel.classList.toggle('wide');
+      btnToggleWide.textContent = panel.classList.contains('wide') ? '⤡' : '⤢';
+    });
+  }
+
+  // ── Filter Bintang inline di Panel (sync chrome.storage.local) ──
+  const syncPanelStarUI = (sf) => {
+    const active = Array.isArray(sf) && sf.length > 0 ? sf : [1, 2, 3, 4, 5];
+    shadow.querySelectorAll('#panelStarPills .star-pill').forEach(btn => {
+      const s = Number(btn.dataset.star);
+      btn.classList.toggle('on', active.includes(s));
+    });
+    const sorted = [...active].sort((a, b) => a - b).join(',');
+    const pAll = shadow.getElementById('panelFilterAll');
+    const pNeg = shadow.getElementById('panelFilterNeg');
+    const p1 = shadow.getElementById('panelFilter1');
+    if (pAll) pAll.classList.toggle('active', sorted === '1,2,3,4,5');
+    if (pNeg) pNeg.classList.toggle('active', sorted === '1,2,3');
+    if (p1) p1.classList.toggle('active', sorted === '1');
+  };
+
+  const applyPanelStarFilter = (nextStars) => {
+    const clean = nextStars.length > 0 ? nextStars : [1, 2, 3, 4, 5];
+    syncPanelStarUI(clean);
+    chrome.storage.local.set({ shopeeStarFilter: clean }, () => {
+      refreshFromStorage(shadow);
+    });
+  };
+
+  chrome.storage.local.get('shopeeStarFilter', (res) => {
+    syncPanelStarUI(res?.shopeeStarFilter || [1, 2, 3, 4, 5]);
+  });
+
+  shadow.querySelectorAll('#panelStarPills .star-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      btn.classList.toggle('on');
+      const selected = Array.from(shadow.querySelectorAll('#panelStarPills .star-pill.on'))
+        .map(b => Number(b.dataset.star));
+      applyPanelStarFilter(selected);
+    });
+  });
+
+  shadow.getElementById('panelFilterAll')?.addEventListener('click', () => applyPanelStarFilter([1, 2, 3, 4, 5]));
+  shadow.getElementById('panelFilterNeg')?.addEventListener('click', () => applyPanelStarFilter([1, 2, 3]));
+  shadow.getElementById('panelFilter1')?.addEventListener('click', () => applyPanelStarFilter([1]));
+
+  // ── Salin Semua Insight Keluhan ──
+  const btnCopyInsights = shadow.getElementById('btnCopyInsights');
+  if (btnCopyInsights) {
+    btnCopyInsights.addEventListener('click', async () => {
+      const ins = btnCopyInsights._latestInsights;
+      if (!ins) return;
+      const lines = [
+        `INSIGHT KELUHAN PEMBELI — ${btnCopyInsights._latestProductName || 'Produk Shopee'}`,
+        `Sentimen: ${ins.sentiment?.positive_rate ?? '-'}% Positif | Total Ulasan Dianalisis: ${ins.total_analyzed}`,
+        ''
+      ];
+      (ins.pain_points || []).forEach(p => {
+        lines.push(`${p.icon} ${p.label}: ${p.count}x (${p.percentage}%)`);
+        (p.samples || []).forEach(q => {
+          lines.push(`   - [${q.stars || '?'}★${q.variant ? ' | ' + q.variant : ''}] "${q.text}"`);
+        });
+      });
+      if ((ins.top_complaint_words || []).length > 0) {
+        lines.push('');
+        lines.push('Top Kata Kunci Keluhan: ' + ins.top_complaint_words.map(w => `#${w.word}(${w.count})`).join(', '));
+      }
+      try {
+        await navigator.clipboard.writeText(lines.join('\n'));
+        btnCopyInsights.textContent = '✅ Tersalin!';
+        setTimeout(() => { btnCopyInsights.textContent = '📋 Salin'; }, 2000);
+      } catch (e) {}
+    });
+  }
+
   // ── Tombol Scrape Ulang ──
   const btnScrape = shadow.getElementById('btnScrape');
   const btnStop = shadow.getElementById('btnStop');
@@ -1990,35 +2359,32 @@ async function mountPanel() {
     try {
       await forwardToInjector({ action: 'TRIGGER_SCRAPE' });
       
-      // Step 2: Auto-klik tab filter review (Semua, 5☆, 4☆, 3☆, 2☆, 1☆, Komentar, Media)
-      setBadge(shadow, 'klik tab...', 'loading');
+      // Step 2: Auto-klik tab filter review (prioritas 1★, 2★, 3★ dulu)
+      setBadge(shadow, 'klik tab keluhan...', 'loading');
       setTimeout(async () => {
         try {
           await forwardToInjector({ action: 'CLICK_REVIEW_TABS' });
         } catch(e) { /* silent */ }
         
-        // Step 3: Fetch reviews via API setelah tab diklik
+        // Step 3: Pagination review di balik layar tanpa menggerakkan layar
         setBadge(shadow, 'ambil review...', 'loading');
         setTimeout(async () => {
           try {
             await forwardToInjector({ action: 'FETCH_REVIEWS' });
           } catch(e) { /* silent */ }
-        }, 18000); // Tunggu ~18 detik (8 tab × 2 detik + buffer)
-      }, 2000);
+        }, 9500);
+      }, 1200);
 
     } catch (e) {
+      btnScrape.disabled = false;
+      btnScrape.style.display = 'inline-block';
+      btnStop.style.display = 'none';
       setBadge(shadow, 'Refresh Page!', 'error');
       if (e.message.includes('Extension context invalidated') || e.message.includes('Tab tidak ditemukan')) {
         alert('Ekstensi Shopee Scraper baru saja diupdate. Silakan REFRESH (F5) halaman Shopee ini agar scraper dapat berjalan.');
       } else {
         alert('Gagal memulai scraping: ' + e.message);
       }
-    } finally {
-      setTimeout(() => {
-        btnScrape.disabled = false;
-        btnScrape.style.display = 'inline-block';
-        btnStop.style.display = 'none';
-      }, 25000);
     }
   });
 
@@ -2295,7 +2661,7 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName !== 'local') return;
   if (!activeShadow || !document.getElementById('shopee-scraper-panel-host')) return;
 
-  if (changes.shopeeScraperData && isShopeeProductPage(location.href)) {
+  if ((changes.shopeeScraperData || changes.shopeeStarFilter) && isShopeeProductPage(location.href)) {
     refreshFromStorage(activeShadow);
   }
   if (changes.shopeeBulkSearchData && (isShopeeSearchPage(location.href) || isShopeeShopPage(location.href))) {

@@ -1109,3 +1109,195 @@ body {
 }
 
 
+
+
+/* ============================================================
+   Tema: Bold & Vibrant Bento (Editorial & Bold)
+   ============================================================ */
+:root {
+  --bg: #F4F4F5;
+  --surface: #FFFFFF;
+  --surface-2: #E4E4E7;
+  --border: #E4E4E7;
+  --text: #18181B;
+  --muted: #52525B;
+  --accent: #FF4D00;
+  --accent-text: #FFFFFF;
+  --accent-soft: rgba(255,77,0,0.12);
+  --radius: 18px;
+  --font-heading: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+}
+
+body {
+  width: 460px;
+  max-height: 600px;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  color: var(--text);
+  background: var(--bg);
+}
+
+.header {
+  background: var(--text);
+  color: var(--accent-text);
+  padding: 14px 16px;
+}
+
+.header h1 {
+  font-family: var(--font-heading);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+#popup-version {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: var(--accent-text) !important;
+}
+
+.popup-tabs {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.popup-tab {
+  font-family: var(--font-heading);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.popup-tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.popup-tab.active .tab-badge {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.action-bar {
+  background: var(--bg);
+  border-bottom: none;
+  padding: 12px 14px 6px;
+}
+
+.btn {
+  font-family: var(--font-body);
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 12.5px;
+  padding: 9px 14px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.btn-primary:hover {
+  background: #E04300;
+  border-color: #E04300;
+}
+
+.section, .star-filter-container {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin: 10px 14px;
+  padding: 14px;
+}
+
+.section-title, .star-filter-title {
+  font-family: var(--font-heading);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+
+.star-checkboxes {
+  display: flex;
+  flex-direction: row;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.star-filter-label {
+  flex: 1;
+}
+
+.star-filter-label input[type="checkbox"] {
+  display: none;
+}
+
+.star-badge {
+  display: block;
+  text-align: center;
+  padding: 6px 0;
+  border-radius: 10px;
+  font-family: var(--font-heading);
+  font-size: 12.5px;
+}
+
+.star-filter-btn {
+  font-family: var(--font-body);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.star-filter-btn:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.info-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+
+.info-card-label {
+  font-family: var(--font-heading);
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.info-card-value {
+  font-family: var(--font-heading);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.product-name {
+  font-family: var(--font-heading);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.4;
+}
+
+.block-banner {
+  margin: 10px 14px 0;
+  border-radius: 14px;
+  border: 1px solid #FCA5A5;
+  background: #FEF2F2;
+  color: #991B1B;
+  word-break: break-word;
+}

@@ -180,6 +180,10 @@
         console.log('[Shopee Scraper] Data produk diterima dari API');
         interceptedData.product = data;
         interceptedData.dataSource = 'api';
+        // Shopee /api/v4/pdp/get_pc sering langsung menyertakan shop_detailed di body produk
+        if (!interceptedData.shop && data?.data?.shop_detailed) {
+          interceptedData.shop = { data: data.data.shop_detailed };
+        }
         clearFallbackTimer();
         // Simpan ke storage langsung agar panel/popup langsung terisi.
         // Jangan tembak direct API review tanpa tanda tangan Shopee (raw fetch
@@ -1376,33 +1380,47 @@
     console.log(`[Shopee Scraper] Ditemukan ${allFilterButtons.length} tab filter review`);
     
     // Step 3: Klik setiap tab secara berurutan (scroll programatik Shopee dikunci)
+    // Prioritaskan tab 1-3 Bintang & Dengan Komentar agar insight keluhan langsung terisi banyak
+    const priorityScore = (btn) => {
+      const t = (btn.textContent || '').toLowerCase();
+      if (t.includes('1 bintang') || t.includes('1 star')) return 1;
+      if (t.includes('2 bintang') || t.includes('2 star')) return 2;
+      if (t.includes('3 bintang') || t.includes('3 star')) return 3;
+      if (t.includes('dengan komentar') || t.includes('with comments')) return 4;
+      if (t.includes('4 bintang') || t.includes('4 star')) return 5;
+      if (t.includes('5 bintang') || t.includes('5 star')) return 6;
+      return 7;
+    };
+    const orderedButtons = [...allFilterButtons].sort((a, b) => priorityScore(a) - priorityScore(b));
+
     let clicked = 0;
     acquireScrollLock();
     try {
-      for (let i = 0; i < allFilterButtons.length; i++) {
+      for (let i = 0; i < orderedButtons.length; i++) {
         if (isBlocked() || window.CS_SHOPEE_STOP_FLAG) break;
-        const btn = allFilterButtons[i];
+        const btn = orderedButtons[i];
         const label = (btn.textContent || '').trim().substring(0, 30);
 
         try {
           refreshScrollLock();
           btn.click();
           clicked++;
-          console.log(`[Shopee Scraper] Klik tab [${i + 1}/${allFilterButtons.length}]: "${label}"`);
+          console.log(`[Shopee Scraper] Klik tab [${i + 1}/${orderedButtons.length}]: "${label}"`);
           
-          // Tunggu 2 detik agar API review sempat merespons dan ter-intercept
-          await new Promise(r => setTimeout(r, 2000));
+          // Tunggu 1.1 detik agar API review sempat merespons dan ter-intercept
+          await new Promise(r => setTimeout(r, 1100));
         } catch (e) {
           console.warn(`[Shopee Scraper] Gagal klik tab "${label}":`, e);
         }
       }
       
-      // Step 4: Kembali ke tab "Semua" di akhir
-      if (allFilterButtons.length > 0 && !isBlocked() && !window.CS_SHOPEE_STOP_FLAG) {
+      // Step 4: Tinggalkan di tab keluhan pertama (1 Bintang / 2 Bintang / 3 Bintang) atau Semua
+      // supaya pagination berikutnya langsung menggali keluhan terdalam dulu
+      const firstComplaintTab = orderedButtons.find(b => priorityScore(b) <= 3);
+      if (firstComplaintTab && !isBlocked() && !window.CS_SHOPEE_STOP_FLAG) {
         try {
           refreshScrollLock();
-          allFilterButtons[0].click();
-          console.log('[Shopee Scraper] Kembali ke tab "Semua"');
+          firstComplaintTab.click();
         } catch (e) { /* silent */ }
       }
     } finally {
@@ -1852,24 +1870,37 @@
             await new Promise(r => setTimeout(r, jitter(200))); // Beri waktu DOM mengirim request API
           }
           
-          if (!clicked) {
-            console.log(`%c[Shopee Scraper V3] 🏁 Tidak ada tombol next page lagi di tab ini. Mencoba pindah tab filter...`, 'background: orange; color: black;');
-            
-            // Coba temukan semua tombol filter review
+          const getOrderedFilterButtons = () => {
             const filterSelectors = [
               '.product-ratings .product-rating-overview__filter',
               '[class*="product-rating"] [class*="filter"]',
               '.shopee-product-rating [role="tab"]'
             ];
-            
-            let filterBtns = [];
+            let found = [];
             for (const sel of filterSelectors) {
               const fbs = document.querySelectorAll(sel);
               if (fbs.length > 0) {
-                filterBtns = Array.from(fbs);
+                found = Array.from(fbs);
                 break;
               }
             }
+            const score = (btn) => {
+              const t = (btn.textContent || '').toLowerCase();
+              if (t.includes('1 bintang') || t.includes('1 star')) return 1;
+              if (t.includes('2 bintang') || t.includes('2 star')) return 2;
+              if (t.includes('3 bintang') || t.includes('3 star')) return 3;
+              if (t.includes('dengan komentar') || t.includes('with comments')) return 4;
+              if (t.includes('4 bintang') || t.includes('4 star')) return 5;
+              if (t.includes('5 bintang') || t.includes('5 star')) return 6;
+              return 7;
+            };
+            return found.sort((a, b) => score(a) - score(b));
+          };
+
+          if (!clicked) {
+            console.log(`%c[Shopee Scraper V3] 🏁 Tidak ada tombol next page lagi di tab ini. Mencoba pindah tab filter...`, 'background: orange; color: black;');
+            
+            const filterBtns = getOrderedFilterButtons();
             
             if (isNearTarget()) {
               console.log(`%c[Shopee Scraper V3] 🎯 Cakupan ${allReviews.length}/${totalReviewsOfficial} sudah dalam toleransi. Tidak perlu pindah tab filter.`, 'background: green; color: white; font-weight: bold;');
@@ -1883,6 +1914,7 @@
                 console.log(`[Shopee Scraper V3] 🔄 Pindah ke tab filter: ${fLabel}`);
                 
                 try {
+                  refreshScrollLock();
                   fBtn.click();
                   await interruptibleSleep(1500);
                   // Kita berhasil pindah tab, lanjut ke loop pagination lagi!
@@ -1969,20 +2001,7 @@
               console.log(`%c[Shopee Scraper V3] 🏁 ${MAX_EMPTY_STREAK}× klik beruntun tanpa data baru di tab ini. Mencoba pindah tab filter review...`, 'background: orange; color: black;');
               emptyStreak = 0; // reset untuk tab baru
               
-              // Coba temukan semua tombol filter review
-              const filterSelectors = [
-                '.product-ratings .product-rating-overview__filter',
-                '[class*="product-rating"] [class*="filter"]',
-                '.shopee-product-rating [role="tab"]'
-              ];
-              let filterBtns = [];
-              for (const sel of filterSelectors) {
-                const fbs = document.querySelectorAll(sel);
-                if (fbs.length > 0) {
-                  filterBtns = Array.from(fbs);
-                  break;
-                }
-              }
+              const filterBtns = getOrderedFilterButtons();
               if (isNearTarget()) {
                 console.log(`%c[Shopee Scraper V3] 🎯 Cakupan ${allReviews.length}/${totalReviewsOfficial} sudah dalam toleransi. Tidak perlu pindah tab filter.`, 'background: green; color: white; font-weight: bold;');
                 break;
@@ -1993,6 +2012,7 @@
                 const fLabel = (fBtn.textContent || '').trim().substring(0, 20);
                 console.log(`[Shopee Scraper V3] 🔄 Pindah ke tab filter: ${fLabel}`);
                 try {
+                  refreshScrollLock();
                   fBtn.click();
                   await interruptibleSleep(1500);
                   continue;

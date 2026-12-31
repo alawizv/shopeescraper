@@ -426,9 +426,10 @@ var ShopeeParser = (typeof ShopeeParser !== 'undefined' && ShopeeParser) ? Shope
         if (!comment) return;
         if (this._isEmptyOrEmojiOnly(comment)) return;
 
-        // Cek jumlah kata (minimal 10 kata)
+        // Cek jumlah kata (minimal 4 kata agar keluhan singkat Indonesia tetap masuk,
+        // sementara komentar 1-3 kata seperti "bagus", "mantap" tetap dilewati)
         const wordCount = comment.split(/\s+/).filter(w => w.length > 0).length;
-        if (wordCount < 10) return;
+        if (wordCount < 4) return;
 
         const user = review.anonymous
           ? 'Anonim'
@@ -610,18 +611,23 @@ var ShopeeParser = (typeof ShopeeParser !== 'undefined' && ShopeeParser) ? Shope
     if (!reviews || !Array.isArray(reviews) || reviews.length === 0) {
       return {
         total_analyzed: 0,
+        negative_analyzed: 0,
+        star_counts: starCounts || null,
         sentiment: this._buildSentiment([], starCounts),
         pain_points: [],
         top_complaint_words: []
       };
     }
 
+    // Kata kunci khusus keluhan — strictKeywords dipakai untuk review 4-5★ agar pujian
+    // seperti "ukuran pas, kualitas bagus" tidak salah dihitung sebagai keluhan.
     const categories = [
       {
         id: 'kualitas',
         label: 'Kualitas Bahan / Produk Kurang',
         icon: '🧵',
-        keywords: ['tipis', 'jelek', 'kualitas', 'kasar', 'panas', 'nerawang', 'murahan', 'gatal', 'bau', 'kotor', 'kusam', 'buruk', 'luntur', 'gampang rusak', 'mudah sobek', 'ringkih', 'abal', 'jelek banget', 'tipis banget'],
+        keywords: ['tipis', 'jelek', 'kasar', 'panas', 'gerah', 'nerawang', 'menerawang', 'murahan', 'gatal', 'bau', 'kotor', 'kusam', 'buruk', 'luntur', 'gampang rusak', 'mudah sobek', 'ringkih', 'abal', 'berbulu', 'melar', 'kusut', 'noda', 'tidak nyaman', 'kurang nyaman', 'kurang bagus', 'kualitas kurang', 'bahan kurang'],
+        strictKeywords: ['tipis', 'jelek', 'kasar', 'panas', 'gerah', 'nerawang', 'menerawang', 'murahan', 'gatal', 'bau', 'kotor', 'kusam', 'buruk', 'luntur', 'ringkih', 'abal', 'berbulu', 'melar', 'noda', 'tidak nyaman', 'kurang nyaman', 'kurang bagus', 'kualitas kurang', 'bahan kurang'],
         count: 0,
         samples: []
       },
@@ -629,7 +635,8 @@ var ShopeeParser = (typeof ShopeeParser !== 'undefined' && ShopeeParser) ? Shope
         id: 'kerusakan',
         label: 'Barang Rusak / Cacat Fisik',
         icon: '💔',
-        keywords: ['rusak', 'pecah', 'patah', 'retak', 'cacat', 'sobek', 'bolong', 'jahitan', 'copot', 'bocor', 'hancur', 'penyok', 'tergores', 'lepas', 'remuk', 'robek'],
+        keywords: ['rusak', 'pecah', 'patah', 'retak', 'cacat', 'sobek', 'bolong', 'jahitan lepas', 'jahitan kurang', 'jahitan tidak rapi', 'jahitan jelek', 'copot', 'bocor', 'hancur', 'penyok', 'tergores', 'lepas', 'remuk', 'robek', 'benang lepas'],
+        strictKeywords: ['rusak', 'pecah', 'patah', 'retak', 'cacat', 'sobek', 'bolong', 'jahitan lepas', 'jahitan kurang', 'jahitan tidak rapi', 'jahitan jelek', 'copot', 'bocor', 'hancur', 'penyok', 'tergores', 'remuk', 'robek', 'benang lepas'],
         count: 0,
         samples: []
       },
@@ -637,7 +644,8 @@ var ShopeeParser = (typeof ShopeeParser !== 'undefined' && ShopeeParser) ? Shope
         id: 'ukuran',
         label: 'Ukuran / Fitting Tidak Sesuai',
         icon: '📏',
-        keywords: ['kekecilan', 'kebesaran', 'sempit', 'panjang', 'pendek', 'gak muat', 'tidak muat', 'salah ukuran', 'size', 'ketat', 'longgar', 'muat', 'kurang besar'],
+        keywords: ['kekecilan', 'kebesaran', 'sempit', 'kependekan', 'kepanjangan', 'gak muat', 'tidak muat', 'salah ukuran', 'salah size', 'terlalu ketat', 'terlalu longgar', 'kurang besar', 'kurang panjang', 'kurang lebar', 'agak sempit', 'agak ketat', 'agak kecil', 'agak besar', 'agak pendek', 'agak panjang', 'cutting kecil', 'size kecil'],
+        strictKeywords: ['kekecilan', 'kebesaran', 'sempit', 'kependekan', 'kepanjangan', 'gak muat', 'tidak muat', 'salah ukuran', 'salah size', 'terlalu ketat', 'terlalu longgar', 'kurang besar', 'kurang panjang', 'agak sempit', 'agak ketat', 'agak kecil', 'agak besar', 'agak pendek', 'agak panjang'],
         count: 0,
         samples: []
       },
@@ -645,7 +653,8 @@ var ShopeeParser = (typeof ShopeeParser !== 'undefined' && ShopeeParser) ? Shope
         id: 'pengiriman',
         label: 'Pengiriman / Kurir Lambat',
         icon: '🚚',
-        keywords: ['lama', 'lelet', 'pengiriman', 'kurir', 'lambat', 'telat', 'nunggu', 'berhari-hari', 'packing', 'kemasan', 'lama banget', 'pending', 'paket'],
+        keywords: ['lama', 'lelet', 'lambat', 'telat', 'terlambat', 'nunggu lama', 'berhari-hari', 'pending', 'packing jelek', 'packing rusak', 'packing kurang', 'kemasan rusak', 'kemasan sobek', 'kurir lama', 'pengiriman lama', 'pengiriman lambat'],
+        strictKeywords: ['lama banget', 'pengiriman lama', 'pengiriman lambat', 'kurir lama', 'lelet', 'lambat', 'telat', 'terlambat', 'berhari-hari', 'packing jelek', 'packing rusak', 'packing kurang', 'kemasan rusak', 'kemasan sobek'],
         count: 0,
         samples: []
       },
@@ -653,7 +662,8 @@ var ShopeeParser = (typeof ShopeeParser !== 'undefined' && ShopeeParser) ? Shope
         id: 'ketidaksesuaian',
         label: 'Tidak Sesuai Foto / Pesanan',
         icon: '📸',
-        keywords: ['tidak sesuai', 'beda', 'kecewa', 'salah kirim', 'salah warna', 'kurang', 'gak lengkap', 'tidak lengkap', 'zonk', 'tertipu', 'lain', 'palsu', 'kw', 'beda warna', 'gak sama'],
+        keywords: ['tidak sesuai', 'gak sesuai', 'kurang sesuai', 'beda warna', 'warna beda', 'beda dengan foto', 'beda sama foto', 'kecewa', 'salah kirim', 'salah warna', 'salah barang', 'kurang barang', 'gak lengkap', 'tidak lengkap', 'zonk', 'tertipu', 'palsu', 'gak sama', 'tidak sama', 'mengecewakan'],
+        strictKeywords: ['tidak sesuai', 'gak sesuai', 'kurang sesuai', 'beda warna', 'warna beda', 'beda dengan foto', 'beda sama foto', 'kecewa', 'salah kirim', 'salah warna', 'salah barang', 'gak lengkap', 'tidak lengkap', 'zonk', 'tertipu', 'palsu', 'mengecewakan'],
         count: 0,
         samples: []
       },
@@ -661,11 +671,14 @@ var ShopeeParser = (typeof ShopeeParser !== 'undefined' && ShopeeParser) ? Shope
         id: 'fungsi',
         label: 'Fungsi / Performa Bermasalah',
         icon: '⚙️',
-        keywords: ['mati', 'tidak berfungsi', 'gak nyala', 'error', 'tidak bisa', 'baterai', 'bocor', 'rusak', 'macet', 'mati total', 'bunyi'],
+        keywords: ['mati', 'tidak berfungsi', 'gak nyala', 'tidak nyala', 'error', 'tidak bisa dipakai', 'gak bisa dipakai', 'baterai cepat', 'macet', 'mati total', 'berisik', 'panas banget', 'susah dipakai'],
+        strictKeywords: ['tidak berfungsi', 'gak nyala', 'tidak nyala', 'error', 'tidak bisa dipakai', 'gak bisa dipakai', 'macet', 'mati total'],
         count: 0,
         samples: []
       }
     ];
+
+    const caveatMarkers = ['tapi', 'namun', 'sayang', 'sayangnya', 'kurang', 'minus', 'agak', 'sedikit', 'cuman', 'cuma', 'hanya', 'kecewa', 'sayang sekali'];
 
     const stopwords = new Set([
       'dan', 'yang', 'ini', 'itu', 'di', 'ke', 'dari', 'aku', 'saya', 'kamu', 'dia', 'mereka',
@@ -674,28 +687,40 @@ var ShopeeParser = (typeof ShopeeParser !== 'undefined' && ShopeeParser) ? Shope
       'aja', 'saja', 'buat', 'mau', 'harus', 'jadi', 'lagi', 'kok', 'pas', 'sih',
       'dong', 'lah', 'kan', 'deh', 'ya', 'yaa', 'nih', 'kalo', 'kalau', 'sama', 'agak', 'terus',
       'lebih', 'malah', 'bukan', 'padahal', 'minta', 'beli', 'pesan', 'order', 'barang',
-      'produk', 'shopee', 'seller', 'toko', 'terima', 'kasih', 'bagus'
+      'produk', 'shopee', 'seller', 'toko', 'terima', 'kasih', 'bagus', 'mantap', 'bangett',
+      'sesuai', 'bangettt', 'pokoknya', 'bangetnya', 'kualitas', 'kegunaan', 'bahan', 'warna'
     ]);
 
     const wordFreq = {};
+    let negativeAnalyzed = 0;
 
     reviews.forEach(r => {
       const stars = Number(r.stars) || 5;
-
       const comment = (r.comment || '').toLowerCase();
       if (!comment) return;
 
+      const isNegativeStar = stars <= 3;
+      const hasCaveat = isNegativeStar || caveatMarkers.some(m => comment.includes(m));
+      if (isNegativeStar) negativeAnalyzed++;
+
       categories.forEach(cat => {
-        const matched = cat.keywords.some(kw => comment.includes(kw));
+        const kwList = isNegativeStar ? cat.keywords : (hasCaveat ? cat.strictKeywords : []);
+        const matched = kwList.length > 0 && kwList.some(kw => comment.includes(kw));
         if (matched) {
           cat.count++;
-          if (cat.samples.length < 2) {
-            cat.samples.push(r.comment.slice(0, 80) + (r.comment.length > 80 ? '...' : ''));
+          if (cat.samples.length < 5) {
+            const cleanText = r.comment.length > 220 ? r.comment.slice(0, 220) + '...' : r.comment;
+            cat.samples.push({
+              text: cleanText,
+              stars: stars,
+              variant: r.variant && r.variant !== '-' ? r.variant : '',
+              date: r.date || ''
+            });
           }
         }
       });
 
-      if (stars <= 3) {
+      if (isNegativeStar || hasCaveat) {
         const words = comment.replace(/[^a-z0-9\s-]/g, ' ').split(/\s+/);
         words.forEach(w => {
           const word = w.trim();
@@ -718,17 +743,21 @@ var ShopeeParser = (typeof ShopeeParser !== 'undefined' && ShopeeParser) ? Shope
         label: c.label,
         count: c.count,
         percentage: totalComplaints > 0 ? Math.round((c.count / totalComplaints) * 100) : 0,
-        sample: c.samples[0] || null
+        sample: c.samples[0]?.text || null,
+        samples: c.samples
       }));
 
+    const minWordFreq = negativeAnalyzed <= 6 ? 1 : 2;
     const topWords = Object.keys(wordFreq)
       .map(w => ({ word: w, count: wordFreq[w] }))
-      .filter(w => w.count >= 2)
+      .filter(w => w.count >= minWordFreq)
       .sort((a, b) => b.count - a.count)
-      .slice(0, 8);
+      .slice(0, 16);
 
     return {
       total_analyzed: totalAnalyzed,
+      negative_analyzed: negativeAnalyzed,
+      star_counts: starCounts || null,
       sentiment: this._buildSentiment(reviews, starCounts),
       pain_points: activePainPoints,
       top_complaint_words: topWords

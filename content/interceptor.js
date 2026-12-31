@@ -38,7 +38,9 @@
     shop: [
       '/api/v4/shop/get_shop_detail',
       '/api/v2/shop/get',
-      '/shop/get_shop_detail'
+      '/shop/get_shop_detail',
+      '/api/v4/product/get_shop_info',
+      '/api/v4/pdp/get_shop_info'
     ],
     // Pattern untuk data pencarian (mengandung data "Terjual/Bulan" per produk)
     search: [
