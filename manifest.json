@@ -45,6 +45,24 @@
         "https://*.shopee.com.co/*",
         "https://*.shopee.cl/*"
       ],
+      "js": ["content/interceptor.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://*.shopee.co.id/*",
+        "https://*.shopee.sg/*",
+        "https://*.shopee.com.my/*",
+        "https://*.shopee.ph/*",
+        "https://*.shopee.co.th/*",
+        "https://*.shopee.vn/*",
+        "https://*.shopee.tw/*",
+        "https://*.shopee.com.br/*",
+        "https://*.shopee.com.mx/*",
+        "https://*.shopee.com.co/*",
+        "https://*.shopee.cl/*"
+      ],
       "js": ["utils/antibot.js", "content/injector.js"],
       "run_at": "document_start"
     },

@@ -181,14 +181,10 @@
         interceptedData.product = data;
         interceptedData.dataSource = 'api';
         clearFallbackTimer();
-        // Simpan ke storage langsung agar panel/popup tidak menunggu auto-fetch review.
-        // autoFetchReviews() bisa return lebih awal (bukan PDP, ID gagal diekstrak,
-        // review sudah ada), jadi penyimpanan tidak boleh bergantung padanya.
+        // Simpan ke storage langsung agar panel/popup langsung terisi.
+        // Jangan tembak direct API review tanpa tanda tangan Shopee (raw fetch
+        // /api/v2/item/get_ratings kini langsung dibalas HTTP 403 oleh Shopee).
         saveDataToStorage();
-        // Setelah 5 detik, auto-fetch review via direct API (tanpa pagination/scroll)
-        setTimeout(() => autoFetchReviews(), 5000);
-
-        // Auto-fetch shop detail dinonaktifkan agar bisa di-trigger via tombol manual "Muat Info Terjual & Toko"
         break;
 
       case 'reviews':
@@ -1173,31 +1169,18 @@
     }
 
     if (message.action === 'TRIGGER_SCRAPE') {
-      // Jika data API sudah berhasil ditangkap, JANGAN reset. Cukup refresh DOM enhancement.
-      if (interceptedData.product && interceptedData.dataSource.includes('api')) {
-        console.log('[Shopee Scraper] Menggunakan ulang data API yang sudah ke-intercept.');
+      // Jika data produk sudah ada (API maupun DOM), cukup refresh DOM enhancement.
+      // Jangan tembak direct fetch /api/v4/pdp/get_pc tanpa tanda tangan Shopee —
+      // Shopee membalas raw fetch dengan HTTP 403 dan memicu jeda blokir 30 menit.
+      if (interceptedData.product) {
+        console.log('[Shopee Scraper] Menggunakan ulang data produk yang sudah ada.');
         enhanceWithDOM();
         sendResponse({ status: 'scraping_started' });
         return true;
       }
 
-      // Jika belum ada data API (kemungkinan reload page/gagal), coba fetch manual dulu
-      console.log('[Shopee Scraper] Data API kosong, mencoba fetch product manual...');
-      interceptedData.product = null;
-      interceptedData.dataSource = 'none';
-      
-      fetchProductManual().then(data => {
-         console.log('[Shopee Scraper] Berhasil fetch product secara manual!');
-         interceptedData.product = data;
-         interceptedData.dataSource = 'api';
-         saveDataToStorage();
-         setTimeout(() => enhanceWithDOM(), 3000);
-      }).catch(err => {
-         console.warn('[Shopee Scraper] Fetch manual gagal, fallback ke interceptor/DOM:', err);
-         injectInterceptor();
-         startFallbackTimer();
-      });
-
+      console.log('[Shopee Scraper] Data produk belum ada, menunggu interceptor / fallback DOM...');
+      startDOMScraping();
       sendResponse({ status: 'scraping_started' });
       return true;
     }
@@ -1449,6 +1432,10 @@
    * Fetch detail toko dari API Shopee berdasarkan shop_id dari URL
    */
   async function fetchShopDetail() {
+    // Jika data toko sudah tertangkap pasif dari API Shopee sendiri, pakai langsung
+    if (interceptedData.shop) {
+      return interceptedData.shop;
+    }
     const ids = extractIdsFromURL();
     if (!ids) throw new Error('Tidak bisa mengekstrak shop_id dari URL');
     if (isBlocked()) throw new Error('Sesi sedang dijeda karena diblokir Shopee');
@@ -1475,7 +1462,9 @@
     });
 
     if (!response.ok) {
-      detectBlock(response.status);
+      // Raw fetch tanpa header tanda tangan Shopee sering dibalas 403 walau akun aman;
+      // hanya 429 yang menandakan rate-limit sungguhan pada jalur direct ini.
+      if (response.status === 429) detectBlock(response.status);
       throw new Error(`HTTP ${response.status}`);
     }
 
@@ -2045,68 +2034,11 @@
       console.log(`%c[Shopee Scraper V3] 🎯 Target cakupan sudah terpenuhi atau STOP aktif (${allReviews.length} review). Skip pagination.`, 'background: green; color: white; font-weight: bold;');
     }
 
-    // === Tahap 1: Jika pagination tidak berhasil, coba direct API dengan limit konservatif ===
-    // (dilewati bila pagination berakhir karena blokir: direct API tanpa tanda tangan Shopee
-    // akan ditolak lagi dan hanya memperdalam blokir)
-    if (allReviews.length < 10 && !isBlocked()) {
-      console.log('%c[Shopee Scraper V3] 🚀 Pagination gagal, mencoba direct API (limit=6)...', 'background: orange; color: black; font-weight: bold;');
-      try {
-        let offset = 0;
-        const limit = 6; // Konservatif — sama dengan yang dipakai Shopee native
-        let lastProgressSaveApi = 0;
-
-        while (true) {
-          if (window.CS_SHOPEE_STOP_FLAG) { // Check stop flag here too
-            console.log('%c[Shopee Scraper V3] 🛑 Proses direct API dihentikan paksa oleh user!', 'background: red; color: white; font-weight: bold;');
-            break;
-          }
-
-          const origin = window.location.origin || 'https://shopee.co.id';
-          const apiUrl = `${origin}/api/v2/item/get_ratings?filter=0&flag=1&itemid=${ids.itemId}&limit=${limit}&offset=${offset}&shopid=${ids.shopId}&type=0`;
-          const response = await fetch(apiUrl, {
-            credentials: 'include',
-            headers: {
-              'Accept': 'application/json',
-              'X-Requested-With': 'XMLHttpRequest',
-              'Referer': window.location.href
-            }
-          });
-
-          if (!response.ok) {
-            // 403 / 429 = sudah ditandai bot: berhenti total, mengulang hanya memperdalam blokir
-            if (detectBlock(response.status)) break;
-            throw new Error(`HTTP ${response.status}`);
-          }
-
-          const data = await response.json();
-          if (detectBlock(response.status, data)) break; // HTTP 200 palsu berisi error anti-fraud
-          const ratings = data?.data?.ratings || [];
-          if (ratings.length === 0) break;
-
-          ratings.forEach(r => {
-            const id = getReviewDedupeKey(r);
-            if (id && !seenIds.has(id)) {
-              seenIds.add(id);
-              allReviews.push(r);
-            }
-          });
-          offset += limit;
-
-          if (allReviews.length - lastProgressSaveApi >= 200) {
-            lastProgressSaveApi = allReviews.length;
-            interceptedData.reviews = [{ data: { ratings: allReviews } }];
-            interceptedData.fetchStatus = `loading:${allReviews.length}`;
-            saveDataToStorage();
-            interceptedData.reviews = [];
-          }
-
-          if (ratings.length < limit) break;
-          await new Promise(r => setTimeout(r, jitter(1500)));
-        }
-      } catch (e) {
-        console.warn('[Shopee Scraper V3] ⛔ Direct API error:', e.message);
-      }
-    }
+    // === Tahap 1: (Dinonaktifkan) Direct API tanpa tanda tangan Shopee ===
+    // Raw fetch ke /api/v2/item/get_ratings tanpa header tanda tangan internal Shopee
+    // langsung ditolak HTTP 403 dan memicu jeda blokir 30 menit padahal sesi user normal.
+    // Ulasan diambil lewat interceptor Shopee + simulasi klik pagination (Tahap 0.5),
+    // dengan fallback __NEXT_DATA__ (Tahap 3) dan DOM (Tahap 4).
 
     // === Tahap 2: (Ditiadakan - digantikan pagination simulation) ===
 
@@ -2244,10 +2176,17 @@
     }, 1000);
   }
 
-  // Interceptor HARUS di-inject sinkron saat script dievaluasi (run_at: document_start).
-  // Menundanya sampai DOMContentLoaded membuat request API awal Shopee terlewat,
-  // sehingga data produk tidak pernah tertangkap dan selalu jatuh ke fallback DOM.
-  console.log('[Shopee Scraper] Injector dimulai, inject interceptor selalu aktif untuk SPA...');
+  // Beri tahu interceptor (world: MAIN) bahwa listener injector sudah siap,
+  // sehingga respons API awal yang sempat tertangkap lebih dulu langsung di-replay.
+  try {
+    if (typeof window.postMessage === 'function') {
+      window.postMessage({ source: 'SHOPEE_SCRAPER_INJECTOR', type: 'injector_ready' }, '*');
+    }
+  } catch (e) { /* abaikan */ }
+
+  // Fallback inject interceptor bila halaman belum memuatnya lewat manifest world: MAIN
+  // (mis. saat popup melakukan re-inject di tab lama). Di dalam interceptor.js ada guard
+  // __SHOPEE_SCRAPER_INTERCEPTOR_READY__ sehingga aman dan tidak pernah double-patch.
   injectInterceptor();
 
   if (document.readyState === 'loading') {

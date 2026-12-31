@@ -6,11 +6,22 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 
-// Skrip yang dipasang Chrome lewat manifest di halaman Shopee.
+// Skrip isolated-world yang dipasang Chrome lewat manifest di halaman Shopee.
 function manifestContentScripts() {
   const manifest = JSON.parse(read('manifest.json'));
-  return manifest.content_scripts.flatMap((group) => group.js);
+  return manifest.content_scripts
+    .filter((group) => group.world !== 'MAIN')
+    .flatMap((group) => group.js);
 }
+
+test('interceptor.js dipasang native di world MAIN pada document_start', () => {
+  const manifest = JSON.parse(read('manifest.json'));
+  const mainGroup = manifest.content_scripts.find(
+    (g) => g.world === 'MAIN' && Array.isArray(g.js) && g.js.includes('content/interceptor.js')
+  );
+  assert.ok(mainGroup, 'content/interceptor.js harus terdaftar di world MAIN agar tidak kalah race');
+  assert.equal(mainGroup.run_at, 'document_start');
+});
 
 // Skrip yang disuntik popup.js saat content script tidak menjawab.
 function popupReinjectFiles() {

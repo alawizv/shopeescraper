@@ -10,6 +10,11 @@
 (function () {
   'use strict';
 
+  // Guard anti double-init (karena sekarang dimuat native via manifest world: MAIN,
+  // sementara injector.js masih bisa fallback menyuntik ulang di tab lama)
+  if (window.__SHOPEE_SCRAPER_INTERCEPTOR_READY__) return;
+  window.__SHOPEE_SCRAPER_INTERCEPTOR_READY__ = true;
+
   // ========================================
   // Konfigurasi URL pattern API Shopee
   // ========================================
@@ -20,7 +25,8 @@
       '/api/v4/pdp/get',
       '/api/v2/item/get',
       '/pdp/api/pdp/get',
-      '/api/v4/pdp/get_pc'
+      '/api/v4/pdp/get_pc',
+      '/api/v4/pdp/get_rw'
     ],
     // Pattern untuk data review/rating
     reviews: [
@@ -52,12 +58,21 @@
     });
   }
 
+  // Buffer pesan awal bila interceptor (world: MAIN) menangkap respons API
+  // beberapa milidetik sebelum injector.js (ISOLATED) memasang listener.
+  let injectorConnected = false;
+  const earlyBuffer = [];
+  const MAX_EARLY_BUFFER = 30;
+
   /**
    * Kirim data hasil intercept ke content script
    * @param {string} type - Tipe data ('product' atau 'reviews')
    * @param {object} data - Data yang dikirim
    */
   function sendToContentScript(type, data) {
+    if (!injectorConnected && type !== 'interceptor_ready' && earlyBuffer.length < MAX_EARLY_BUFFER) {
+      earlyBuffer.push({ type, data });
+    }
     window.postMessage({
       source: 'SHOPEE_SCRAPER_INTERCEPTOR',
       type: type,
@@ -205,8 +220,19 @@
       window.addEventListener('message', function (event) {
         if (event.source !== window) return;
         const msg = event.data;
-        if (!msg || msg.source !== 'SHOPEE_SCRAPER_INJECTOR' || msg.type !== 'scroll_lock') return;
-        scrollLockUntil = msg.locked ? Date.now() + SCROLL_LOCK_TTL_MS : 0;
+        if (!msg || msg.source !== 'SHOPEE_SCRAPER_INJECTOR') return;
+        if (msg.type === 'injector_ready') {
+          injectorConnected = true;
+          sendToContentScript('interceptor_ready', { status: 'active' });
+          while (earlyBuffer.length > 0) {
+            const item = earlyBuffer.shift();
+            sendToContentScript(item.type, item.data);
+          }
+          return;
+        }
+        if (msg.type === 'scroll_lock') {
+          scrollLockUntil = msg.locked ? Date.now() + SCROLL_LOCK_TTL_MS : 0;
+        }
       });
     }
 

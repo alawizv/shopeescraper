@@ -117,62 +117,43 @@ test('FETCH_SHOP_DETAIL tidak memanggil API toko selama jeda', async () => {
   assert.equal(world.fetchCalls.length, 0);
 });
 
-// ── Auto-fetch review via direct API ──
+// ── Tidak menembak direct API review tanpa tanda tangan saat buka halaman ──
 
-async function runAutoFetch(world) {
+async function runProductReceived(world) {
   await world.flush();
   world.timerMode = 'immediate';
-  world.postFromInterceptor('product', PRODUCT); // memicu autoFetchReviews() setelah jeda
+  world.postFromInterceptor('product', PRODUCT);
   await world.flush(200);
   world.dispose();
 }
 
-test('auto-fetch: HTTP 403 menghentikan setelah satu request dan mencatat blokir', async () => {
+test('menerima data produk tidak menembak direct fetch review (cegah false HTTP 403)', async () => {
   const world = createInjectorWorld({ fetchImpl: async () => ({ ok: false, status: 403, json: async () => ({}) }) });
-  await runAutoFetch(world);
-  assert.equal(world.fetchCalls.length, 1);
-  assert.equal(world.storage[KEY].reason, 'http_403');
+  await runProductReceived(world);
+  assert.equal(world.fetchCalls.length, 0, 'tidak boleh memanggil direct API get_ratings otomatis');
+  assert.equal(world.storage[KEY], undefined, 'tidak boleh memicu blokir palsu saat buka produk');
 });
 
-test('auto-fetch: HTTP 429 juga berhenti total (tanpa retry)', async () => {
-  const world = createInjectorWorld({ fetchImpl: async () => ({ ok: false, status: 429, json: async () => ({}) }) });
-  await runAutoFetch(world);
-  assert.equal(world.fetchCalls.length, 1);
-  assert.equal(world.storage[KEY].reason, 'http_429');
-});
-
-test('auto-fetch: HTTP 200 berisi error 90309999 dianggap blokir', async () => {
-  const world = createInjectorWorld({ fetchImpl: async () => okResponse({ error: 90309999, data: null }) });
-  await runAutoFetch(world);
-  assert.equal(world.fetchCalls.length, 1);
-  assert.equal(world.storage[KEY].reason, 'error_90309999');
-});
-
-test('auto-fetch: dilewati sepenuhnya selama jeda', async () => {
-  const world = createInjectorWorld({ storage: { [KEY]: activeRecord() }, fetchImpl: async () => okResponse({ data: { ratings: ratings(6) } }) });
-  await runAutoFetch(world);
+test('TRIGGER_SCRAPE saat data kosong tidak menembak direct API pdp/get_pc', async () => {
+  const world = createInjectorWorld({ fetchImpl: async () => ({ ok: false, status: 403, json: async () => ({}) }) });
+  await world.flush();
+  world.timerMode = 'immediate';
+  world.sendMessage({ action: 'TRIGGER_SCRAPE' });
+  await world.flush(100);
+  world.dispose();
   assert.equal(world.fetchCalls.length, 0);
-});
-
-test('auto-fetch: tanpa blokir tetap berjalan sampai halaman terakhir', async () => {
-  const pages = [ratings(6), ratings(3)];
-  const world = createInjectorWorld({ fetchImpl: async () => okResponse({ data: { ratings: pages.shift() || [] } }) });
-  await runAutoFetch(world);
-  assert.equal(world.fetchCalls.length, 2);
   assert.equal(world.storage[KEY], undefined);
-  assert.equal(status(world), 'done:9');
 });
 
-test('auto-fetch: blokir di halaman kedua menyimpan hasil sebagian sebagai "stopped"', async () => {
-  let call = 0;
-  const world = createInjectorWorld({
-    fetchImpl: async () => (++call === 1
-      ? okResponse({ data: { ratings: ratings(6) } })
-      : { ok: false, status: 403, json: async () => ({}) })
-  });
-  await runAutoFetch(world);
-  assert.equal(world.fetchCalls.length, 2);
-  assert.equal(status(world), 'stopped:6');
+test('FETCH_REVIEWS tanpa tombol pagination tidak menembak direct API get_ratings', async () => {
+  const world = createInjectorWorld({ fetchImpl: async () => ({ ok: false, status: 403, json: async () => ({}) }) });
+  await world.flush();
+  world.timerMode = 'immediate';
+  world.sendMessage({ action: 'FETCH_REVIEWS' });
+  await world.flush(200);
+  world.dispose();
+  assert.equal(world.fetchCalls.length, 0);
+  assert.equal(world.storage[KEY], undefined);
 });
 
 // ── Jalur utama: klik pagination ──
