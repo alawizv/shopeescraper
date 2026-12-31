@@ -1,4 +1,4 @@
 {
-  "version": "1.2.11",
-  "changelog": "fix: muat interceptor di world MAIN dan hentikan false HTTP 403 dari direct fetch"
+  "version": "1.2.12",
+  "changelog": "feat: panel full-height tema Bold Bento dan insight keluhan lebih lengkap"
 }
