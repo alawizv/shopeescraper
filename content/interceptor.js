@@ -179,6 +179,96 @@
     });
   };
 
+  // ========================================
+  // Scroll lock saat scraper klik tab/pagination review
+  // ========================================
+  // Saat injector mengklik pagination/tab review di balik layar, React Shopee
+  // biasanya memanggil scrollTo / scrollIntoView sehingga layar melompat-lompat.
+  // Kunci ini hanya menahan scroll programatik dari JS — scroll manual user
+  // (mouse wheel, trackpad, scrollbar, keyboard) tetap berjalan normal.
+  const SCROLL_LOCK_TTL_MS = 45000;
+  let scrollLockUntil = 0;
+
+  function isScrollLocked() {
+    return scrollLockUntil > Date.now();
+  }
+
+  function isPageScrollContainer(el) {
+    if (!el || typeof document === 'undefined') return false;
+    return el === document.documentElement ||
+      el === document.body ||
+      el === document.scrollingElement;
+  }
+
+  function installScrollLockHooks() {
+    if (typeof window.addEventListener === 'function') {
+      window.addEventListener('message', function (event) {
+        if (event.source !== window) return;
+        const msg = event.data;
+        if (!msg || msg.source !== 'SHOPEE_SCRAPER_INJECTOR' || msg.type !== 'scroll_lock') return;
+        scrollLockUntil = msg.locked ? Date.now() + SCROLL_LOCK_TTL_MS : 0;
+      });
+    }
+
+    ['scrollTo', 'scroll', 'scrollBy'].forEach((method) => {
+      const original = window[method];
+      if (typeof original !== 'function') return;
+      window[method] = function (...args) {
+        if (isScrollLocked()) return;
+        return original.apply(this, args);
+      };
+    });
+
+    if (typeof Element !== 'undefined' && Element.prototype) {
+      const origScrollIntoView = Element.prototype.scrollIntoView;
+      if (typeof origScrollIntoView === 'function') {
+        Element.prototype.scrollIntoView = function (...args) {
+          if (isScrollLocked()) return;
+          return origScrollIntoView.apply(this, args);
+        };
+      }
+
+      ['scrollTo', 'scroll', 'scrollBy'].forEach((method) => {
+        const origElScroll = Element.prototype[method];
+        if (typeof origElScroll !== 'function') return;
+        Element.prototype[method] = function (...args) {
+          if (isScrollLocked() && isPageScrollContainer(this)) return;
+          return origElScroll.apply(this, args);
+        };
+      });
+
+      const scrollTopDesc = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop');
+      if (scrollTopDesc && scrollTopDesc.configurable && typeof scrollTopDesc.set === 'function') {
+        Object.defineProperty(Element.prototype, 'scrollTop', {
+          configurable: true,
+          enumerable: scrollTopDesc.enumerable,
+          get: scrollTopDesc.get,
+          set(value) {
+            if (isScrollLocked() && isPageScrollContainer(this)) return;
+            return scrollTopDesc.set.call(this, value);
+          }
+        });
+      }
+    }
+
+    if (typeof HTMLElement !== 'undefined' && HTMLElement.prototype) {
+      const origFocus = HTMLElement.prototype.focus;
+      if (typeof origFocus === 'function') {
+        HTMLElement.prototype.focus = function (options) {
+          if (isScrollLocked()) {
+            const safeOpts = options && typeof options === 'object'
+              ? Object.assign({}, options, { preventScroll: true })
+              : { preventScroll: true };
+            return origFocus.call(this, safeOpts);
+          }
+          return origFocus.apply(this, arguments);
+        };
+      }
+    }
+  }
+
+  installScrollLockHooks();
+
   // Tandai bahwa interceptor sudah aktif
   console.log('[Shopee Scraper] Interceptor aktif — menunggu data API...');
   sendToContentScript('interceptor_ready', { status: 'active' });

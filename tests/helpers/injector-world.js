@@ -26,6 +26,8 @@ function createInjectorWorld({ href = DEFAULT_HREF, storage = {}, fetchImpl } = 
     storageSets: [],       // setiap pemanggilan chrome.storage.local.set (objek yang ditulis)
     fetchCalls: [],
     clicks: 0,
+    scrollCalls: [],
+    postedMessages: [],
     timerMode: 'manual',
     selectors: {}          // selector -> array elemen palsu untuk document.querySelectorAll
   };
@@ -110,7 +112,8 @@ function createInjectorWorld({ href = DEFAULT_HREF, storage = {}, fetchImpl } = 
       return id;
     },
     clearInterval(id) { intervals.delete(id); },
-    scrollTo() {}
+    scrollTo(...args) { world.scrollCalls.push({ method: 'scrollTo', args }); },
+    postMessage(msg) { world.postedMessages.push(msg); }
   };
   sandbox.window = sandbox;
   sandbox.addEventListener = (type, fn) => { if (type === 'message') messageListeners.push(fn); };
