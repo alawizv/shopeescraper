@@ -1,4 +1,4 @@
 {
-  "version": "1.2.9",
-  "changelog": "Perbaikan dan penyempurnaan internal."
+  "version": "1.2.10",
+  "changelog": "feat: scrape review tanpa menggerakkan layar Shopee"
 }
